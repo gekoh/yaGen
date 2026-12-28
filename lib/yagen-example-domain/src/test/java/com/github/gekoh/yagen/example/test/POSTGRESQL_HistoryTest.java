@@ -15,13 +15,16 @@
 */
 package com.github.gekoh.yagen.example.test;
 
-import com.opentable.db.postgres.embedded.EmbeddedPostgres;
-import org.junit.After;
+import io.zonky.test.db.postgres.embedded.EmbeddedPostgres;
 import org.junit.Ignore;
 import org.junit.Test;
 
 import java.io.IOException;
 import java.time.Duration;
+import java.util.Map;
+
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertTrue;
 
 /**
  * @author Mario Ivankovits
@@ -39,7 +42,6 @@ public class POSTGRESQL_HistoryTest extends HistoryTest {
         try {
             pg = EmbeddedPostgres.builder()
                     .setCleanDataDirectory(true)
-                    .setPort(9002)
                     .setPGStartupWait(Duration.ofSeconds(20L))
                     .start();
         } catch (IOException e) {
@@ -47,24 +49,44 @@ public class POSTGRESQL_HistoryTest extends HistoryTest {
         }
     }
 
-    protected void shutdownDatabase() {
-        try {
-            if (pg != null) {
-                pg.close();
-            }
-        } catch (IOException e) {
-            throw new RuntimeException(e);
-        }
+    @Override
+    protected Map<String, ?> getPersistenceProperties() {
+        return Map.of("hibernate.connection.url", pg.getJdbcUrl("postgres", "postgres"));
     }
 
-    @After
-    public void enableRecreateEmf() {
-        emf = null;
+    protected void shutdownDatabase() {
+        try {
+            if (emf != null) {
+                emf.close();
+                emf = null;
+            }
+        } finally {
+            try {
+                if (pg != null) {
+                    pg.close();
+                }
+            } catch (IOException e) {
+                throw new RuntimeException(e);
+            }
+        }
     }
 
     @Override
     protected String getDbUserName() {
         return "postgres";
+    }
+
+    @Test
+    public void usesConfiguredPostgresqlVersion() {
+        Number version = (Number) em.createNativeQuery("select cast(current_setting('server_version_num') as integer)")
+                .getSingleResult();
+        String configuredVersion = System.getProperty("yagen.test.postgres.version");
+        if (configuredVersion == null) {
+            assertTrue("Hibernate 7.4 requires PostgreSQL 14 or later", version.intValue() >= 140000);
+        } else {
+            String[] parts = configuredVersion.split("\\.");
+            assertEquals(Integer.parseInt(parts[0]) * 10000 + Integer.parseInt(parts[1]), version.intValue());
+        }
     }
 
     @Ignore("test does not work with oracle or postgresql")

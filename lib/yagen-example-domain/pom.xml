@@ -21,7 +21,7 @@
     <parent>
         <groupId>com.github.gekoh.yagen</groupId>
         <artifactId>yagen-master</artifactId>
-        <version>6.23-SNAPSHOT</version>
+        <version>7.0-SNAPSHOT</version>
         <relativePath>../..</relativePath>
     </parent>
 
@@ -32,6 +32,7 @@
 
     <properties>
         <hst-src.dir>${project.build.directory}/generated-sources/main/java</hst-src.dir>
+        <embedded-postgres-binaries.version>17.12.0</embedded-postgres-binaries.version>
     </properties>
 
     <dependencies>
@@ -80,18 +81,13 @@
         </dependency>
         <dependency>
             <groupId>io.hypersistence</groupId>
-            <artifactId>hypersistence-utils-hibernate-63</artifactId>
-            <version>3.9.11</version>
+            <artifactId>hypersistence-utils-hibernate-73</artifactId>
+            <version>3.16.2</version>
         </dependency>
         <dependency>
-            <groupId>com.fasterxml.jackson.core</groupId>
-            <artifactId>jackson-core</artifactId>
-            <version>2.19.4</version>
-        </dependency>
-        <dependency>
-            <groupId>com.fasterxml.jackson.datatype</groupId>
-            <artifactId>jackson-datatype-jsr310</artifactId>
-            <version>2.19.4</version>
+            <groupId>tools.jackson.core</groupId>
+            <artifactId>jackson-databind</artifactId>
+            <version>3.1.8</version>
         </dependency>
 
         <dependency>
@@ -109,15 +105,22 @@
         </dependency>
 
         <dependency>
-            <groupId>com.opentable.components</groupId>
-            <artifactId>otj-pg-embedded</artifactId>
-            <version>0.13.4</version>
+            <groupId>io.zonky.test</groupId>
+            <artifactId>embedded-postgres</artifactId>
+            <version>2.2.3</version>
             <scope>test</scope>
         </dependency>
     </dependencies>
 
     <dependencyManagement>
         <dependencies>
+            <dependency>
+                <groupId>io.zonky.test.postgres</groupId>
+                <artifactId>embedded-postgres-binaries-bom</artifactId>
+                <version>${embedded-postgres-binaries.version}</version>
+                <type>pom</type>
+                <scope>import</scope>
+            </dependency>
             <dependency>
                 <groupId>org.codehaus.mojo</groupId>
                 <artifactId>exec-maven-plugin</artifactId>
@@ -133,7 +136,6 @@
                      in the classpath when generating history entities in the generate-sources phase -->
                 <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-compiler-plugin</artifactId>
-                <version>3.1</version>
                 <executions>
                     <execution>
                         <id>precompile-domain</id>
@@ -141,10 +143,6 @@
                         <goals><goal>compile</goal></goals>
                     </execution>
                 </executions>
-                <configuration>
-                    <source>8</source>
-                    <target>8</target>
-                </configuration>
             </plugin>
 
             <plugin>
@@ -197,6 +195,7 @@
                     <systemPropertyVariables>
                         <!-- hsqldb >= 2.7.1 only allows java routines of whitelisted classes (used by InitDB.ddl.sql) -->
                         <hsqldb.method_class_names>com.github.gekoh.yagen.util.*</hsqldb.method_class_names>
+                        <yagen.test.postgres.version>${embedded-postgres-binaries.version}</yagen.test.postgres.version>
                     </systemPropertyVariables>
                 </configuration>
             </plugin>
